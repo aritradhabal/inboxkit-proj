@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 480 300" preserveAspectRatio="none" shape-rendering="crispEdges">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1">
+   <stop stop-color="#b4acfc"/><stop offset=".39" stop-color="#efc2ee"/><stop offset=".68" stop-color="#ffcfbd"/><stop offset="1" stop-color="#ffe696"/>
+  </linearGradient>
+  <g id="cloud">
+   <path fill="#ffd5eb" d="M0 14h6v-4h7V6h6V2h13v4h6v4h10v3h6v4H0z"/>
+   <path fill="#fff3e4" d="M0 13h6V9h8V5h6V1h11v3h6v5h-8V7h-6v3h-7v3H8v2H0zm39-3h8v2h-8z"/>
+   <path fill="#ffe5f1" d="M-8 19h22v1H-8zm28 0h29v1H20zm37-4h7v1h-7z"/>
+  </g>
+  <path id="shine" fill="#fff9d7" d="M0 0h1v2h2v1H1v2H0V3h-2V2h2z"/>
+  <g id="pine">
+   <path fill="currentColor" d="M0 0h2v4h2v4h2v3H4v2h3v3h2v3H6v2h3v3h3v4H3v6h-4v-6h-9v-4h3v-3h3v-2h-3v-3h2v-3h3v-2h-2V8h2V4h2z"/>
+   <path fill="#ffc2f9" opacity=".32" d="M0 1h1v5h-2v3h-3V8h2V4h2zm-2 12h2v3h-3v2h-4v-2h2v-3zm-2 8h3v2h-3v3h-6v-2h3v-3z"/>
+  </g>
+  <g id="bank">
+   <g color="#9878d2"><use xlink:href="#pine" x="2" y="224"/><use xlink:href="#pine" x="15" y="238"/><use xlink:href="#pine" x="36" y="232"/><use xlink:href="#pine" x="63" y="245"/></g>
+   <path fill="#8766bd" d="M0 248h12v5h19v4h10v6h34v6h48v6h42v12h76v14H0z"/>
+   <g color="#604790"><use xlink:href="#pine" transform="translate(6 229) scale(1.65)"/><use xlink:href="#pine" x="27" y="250"/><use xlink:href="#pine" x="52" y="253"/><use xlink:href="#pine" x="109" y="263"/></g>
+   <path fill="#564083" d="M0 270h12v5h18v3h35v6h35v3h60v6h81v8H0z"/>
+   <path fill="#392c66" d="M0 284h9v-3h5v6h8v-2h6v5h25v3h9v-3h4v4h17v2h53v4H0z"/>
+   <path fill="#fb96c6" d="M6 277h3v3H6zm16 6h2v2h-2zm12 9h3v2h-3zm30-5h2v3h-2zm13 8h3v2h-3z"/>
+  </g>
+ </defs>
+ <path fill="url(#sky)" d="M0 0h480v300H0z"/>
+ <use xlink:href="#cloud" x="-12" y="38"/><use xlink:href="#cloud" x="114" y="14"/><use xlink:href="#cloud" transform="translate(388 44) scale(1.75)"/><use xlink:href="#cloud" transform="translate(-34 122) scale(1.9)"/><use xlink:href="#cloud" x="442" y="167"/>
+ <use xlink:href="#shine" x="13" y="17"/><use xlink:href="#shine" x="88" y="6"/><use xlink:href="#shine" x="190" y="21"/><use xlink:href="#shine" x="260" y="11"/><use xlink:href="#shine" x="321" y="23"/><use xlink:href="#shine" x="469" y="28"/><use xlink:href="#shine" x="462" y="109"/><use xlink:href="#shine" x="11" y="89"/>
+ <path fill="#e1a2cb" d="M0 196h8v-7h7v-6h9v7h8v7h8v9h24v13h350v-13h13v-7h13v-5h10v-6h18v9h12v103H0z"/>
+ <path fill="#be90d1" d="M0 209h8v7h10v9h10v-6h18v11h380v-6h18v-7h10v-6h8v-6h9v-6h9v101H0z"/>
+ <use xlink:href="#bank"/><use xlink:href="#bank" transform="translate(480 0) scale(-1 1)"/>
+</svg>

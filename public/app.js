@@ -3,21 +3,14 @@ const paths = {
   help: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2 M12 17h.01",
   sound: "M3 9h4l5-5v16l-5-5H3z M16 8q4 4 0 8 M19 5q7 7 0 14",
   mute: "M3 9h4l5-5v16l-5-5H3z M16 10l5 5m0-5-5 5",
-  grid: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
   expand: "M4 9V4h5m6 0h5v5m0 6v5h-5M4 15v5h5",
   edit: "M4 15 16 3q1-1 2 0l3 3q1 1 0 2L9 20l-6 1z M14 5l5 5",
-  trophy:
-    "M6 3h12v6a6 6 0 1 1-12 0z M6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 15v5m-5 1h10",
   cursor: "M3 3l18 7-8 3-3 8z M13 13l7 7",
   arrow: "M4 12h16m-6-6 6 6-6 6",
 };
 function icon(key) {
-  const size = ["grid", "trophy"].includes(key)
-    ? 25
-    : key === "cursor" || key === "edit"
-      ? 17
-      : 20;
-  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${key === "trophy" ? "#ffcb36" : "none"}" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[key]}"/></svg>`;
+  const size = key === "cursor" || key === "edit" ? 17 : 20;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[key]}"/></svg>`;
 }
 document
   .querySelectorAll("[data-icon]")
@@ -91,7 +84,9 @@ function avatar(player, size = 30) {
       [...row].map((c, x) => (c === "#" ? `M${x} ${y + 1}h1v1h-1z` : "")),
     )
     .join("");
-  return `<svg viewBox="0 0 9 10" width="${size}" height="${size}" shape-rendering="crispEdges"><path fill="${player.color}" d="${pixels}"/></svg>`;
+  return `<svg viewBox="-1 0 11 10" width="${size}" height="${size}" shape-rendering="crispEdges" aria-hidden="true">
+    <path stroke="#33234b" stroke-width=".9" d="${pixels}"/>
+    <path fill="${player.color}" d="${pixels}"/></svg>`;
 }
 
 const grid = $("grid"),
@@ -116,6 +111,7 @@ function paint(i, animate = false) {
   const cell = cells[i],
     owner = players.get(tiles[i]?.owner);
   cell.classList.toggle("owned", !!owner);
+  cell.classList.toggle("mine", owner?.id === me);
   cell.setAttribute(
     "aria-label",
     `Tile ${i + 1}, ${owner?.name ?? "unclaimed"}`,
@@ -131,8 +127,9 @@ function init(data) {
   players = new Map(data.players.map((p) => [p.id, p]));
   tiles = Array(width * data.height);
   data.tiles.forEach((t) => (tiles[t.i] = t));
+  grid.style.gridTemplateRows = "repeat(" + data.height + ",minmax(0,1fr))";
   grid.style.gridTemplateColumns = "repeat(" + width + ",1fr)";
-  grid.style.setProperty("--mine", players.get(me).color);
+  document.body.style.setProperty("--mine", players.get(me).color);
   cells = Array.from(tiles, (_, i) => {
     const cell = document.createElement("button");
     cell.className = "tile";
@@ -145,6 +142,19 @@ function init(data) {
   document.body.classList.add("ready");
   $("live").textContent = "Live";
   retry = 500;
+}
+function updateStat(id, value) {
+  const el = $(id);
+  if (el.textContent === String(value)) return;
+  el.textContent = value;
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    el.animate(
+      [
+        { transform: "scale(1.22)", color: "#8540da" },
+        { transform: "scale(1)" },
+      ],
+      { duration: 280 },
+    );
 }
 function stats() {
   const counts = new Map();
@@ -166,8 +176,8 @@ function stats() {
   });
   $("name").textContent = players.get(me).name;
   $("face").innerHTML = avatar(players.get(me), 40);
-  $("score").textContent = counts.get(me) || 0;
-  $("rank").textContent = counts.has(me) ? "#" + ranks.get(me) : "—";
+  updateStat("score", counts.get(me) || 0);
+  updateStat("rank", counts.has(me) ? "#" + ranks.get(me) : "—");
   $("claimed").textContent = total + " / " + tiles.length + " claimed";
   $("meter").replaceChildren(
     ...rows.map((id) => {
@@ -180,6 +190,7 @@ function stats() {
   function row(id, details = false) {
     const player = players.get(id),
       li = document.createElement("li");
+    li.dataset.rank = ranks.get(id) || 0;
     li.title = id <= starters ? "Starter artist" : player.name;
     li.innerHTML =
       "<b>" + (counts.has(id) ? ranks.get(id) : "–") + "</b>" + avatar(player);
@@ -217,9 +228,22 @@ function connect() {
     else {
       players.set(data.player.id, data.player);
       if (data.type === "claim") {
+        const previous = tiles[data.i]?.owner;
+        if (previous === me)
+          notice(data.player.name + " stole a tile from you");
         tiles[data.i] = { owner: data.player.id, version: data.version };
         paint(data.i, true);
-        if (data.player.id === me) chime();
+        if (data.player.id === me) {
+          chime();
+          const rect = cells[data.i].getBoundingClientRect();
+          const point = document.createElement("div");
+          point.className = "point";
+          point.textContent = "+1";
+          point.style.left = rect.left + rect.width / 2 + "px";
+          point.style.top = rect.top + "px";
+          document.body.append(point);
+          setTimeout(() => point.remove(), 650);
+        }
       } else
         tiles.forEach((t, i) => {
           if (t.owner === data.player.id) paint(i);
@@ -342,7 +366,13 @@ grid.onkeydown = (e) => {
   }[e.key];
   if (!step) return;
   e.preventDefault();
-  const target = cells[Number(e.target.dataset.index) + step];
+  const index = Number(e.target.dataset.index);
+  if (
+    (step === 1 && index % width === width - 1) ||
+    (step === -1 && index % width === 0)
+  )
+    return;
+  const target = cells[index + step];
   if (target) {
     grid.querySelector('[tabindex="0"]').tabIndex = -1;
     target.tabIndex = 0;
