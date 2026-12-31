@@ -1,0 +1,33 @@
+{
+  "name": "tilerush",
+  "version": "1.0.0",
+  "description": "A shared pixel territory game",
+  "scripts": {
+    "test": "tsc && node --test test/*.test.js",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aritradhabal/inboxkit-proj.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/aritradhabal/inboxkit-proj/issues"
+  },
+  "homepage": "https://github.com/aritradhabal/inboxkit-proj#readme",
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261229.1",
+    "typescript": "^7.1.2",
+    "wrangler": "^4.177.0",
+    "ws": "^8.23.4"
+  },
+  "overrides": {
+    "miniflare": {
+      "ws": "$ws"
+    }
+  }
+}

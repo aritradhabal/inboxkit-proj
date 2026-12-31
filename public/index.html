@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TileRush — Live multiplayer board</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <h1><img src="/icon.svg" alt="" />TileRush</h1>
+        <span id="online">Connecting…</span>
+        <button
+          id="audio"
+          aria-label="Toggle sound"
+          title="Toggle sound"
+        ></button>
+        <button id="help" aria-label="How to play">
+          <i data-icon="help"></i>How to play
+        </button>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="board panel">
+        <div class="toolbar">
+          <h2><i data-icon="grid"></i>World Board</h2>
+          <span id="live">Offline</span>
+          <div class="zoom">
+            <button id="out" aria-label="Zoom out">−</button
+            ><button id="reset" title="Reset zoom">100%</button
+            ><button id="in" aria-label="Zoom in">+</button>
+          </div>
+          <button id="full" aria-label="Expand board">
+            <i data-icon="expand"></i>
+          </button>
+        </div>
+        <div id="viewport">
+          <div
+            id="grid"
+            role="group"
+            aria-label="Claim tiles. Use arrows to move and Enter to capture."
+          ></div>
+        </div>
+        <div class="foot">
+          <span id="hint"
+            ><i data-icon="cursor"></i>Click a tile to claim it</span
+          ><span id="claimed"></span>
+          <div id="meter"></div>
+        </div>
+      </section>
+      <aside>
+        <section class="profile panel">
+          <div class="identity">
+            <div id="face"></div>
+            <div>
+              <small>YOUR PLAYER</small>
+              <h2 id="name">Joining…</h2>
+            </div>
+            <button id="edit" aria-label="Edit name">
+              <i data-icon="edit"></i>
+            </button>
+          </div>
+          <div class="stats">
+            <div><span>Tiles owned</span><strong id="score">0</strong></div>
+            <div><span>Your rank</span><strong id="rank">—</strong></div>
+          </div>
+        </section>
+        <section class="leaders panel">
+          <h2><i data-icon="trophy"></i>Leaderboard</h2>
+          <div class="labels"><small>PLAYER</small><small>TILES</small></div>
+          <ol id="list"></ol>
+          <button id="all">View all players <i data-icon="arrow"></i></button>
+        </section>
+      </aside>
+    </main>
+    <div id="notice" role="status"></div>
+    <div id="tip"></div>
+    <dialog id="modal">
+      <button id="close" aria-label="Close">×</button>
+      <div id="rules">
+        <h2>How to play</h2>
+        <p>
+          Click or tap a tile to paint it your color. You can steal any tile,
+          even one in the starter artwork.
+        </p>
+        <p>
+          Each tile you hold is worth one point. Hold the most to lead the
+          board. Tied players share a rank.
+        </p>
+        <p>
+          The first claim wins a close race. Wait 150 ms between moves. Zoom in
+          and drag to reach small tiles, or use the arrow keys and Enter.
+        </p>
+        <p>
+          Starter artists hold the original designs. They never play back or
+          count as online.
+        </p>
+      </div>
+      <form id="rename">
+        <h2>Edit your name</h2>
+        <input
+          aria-label="Player name"
+          required
+          maxlength="16"
+          pattern="[\p{L}\p{N}_ \-]{1,16}"
+        /><button>Save name</button>
+      </form>
+      <div id="roster">
+        <h2>All players</h2>
+        <p>Tile holders and your player</p>
+        <ol></ol>
+      </div>
+    </dialog>
+  </body>
+</html>
