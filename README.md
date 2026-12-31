@@ -19,6 +19,17 @@ Open http://localhost:8787 in a regular window and a private window to play as t
 
 Run `npm test` to type-check and start an isolated local Worker. The integration test races two WebSocket clients, checks the losing request, steals the tile, verifies cooldown and bounds enforcement, renames a player, and reconnects with the same identity.
 
+## Browser regression
+
+After `npm ci`, install Chromium once and run the reconnect test.
+
+```sh
+npx playwright install chromium
+npm run test:browser
+```
+
+The test starts a temporary local Wrangler instance and opens Chromium at 1440×900 and 390×980. At each size it closes the live WebSocket twice, first while editing a name and then with a tile focused. It submits a draft offline, retries the same name after recovery, and checks the connection notices, focus after the board rebuilds, and the single tile Tab stop. No separate development server is needed.
+
 ## How it works
 
 A plain JavaScript client renders a CSS grid of buttons. A Cloudflare Worker routes same-origin WebSockets to one SQLite-backed Durable Object. This keeps the board, connections, and ordering of moves together without a separate database or message broker.

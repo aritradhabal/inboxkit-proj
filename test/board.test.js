@@ -66,7 +66,13 @@ test(
     assert.equal(steal.player.id, loser.init.me);
     assert.equal(steal.version, 2);
     loser.send({ ...claim, i: 1 });
+    loser.send({ type: "rename", name: "Too soon", renameId: 42 });
     assert.match((await loser.read("error")).message, /Slow/);
+    assert.deepEqual(await loser.read("error"), {
+      type: "error",
+      message: "Slow down a little!",
+      renameId: 42,
+    });
     await new Promise((resolve) => setTimeout(resolve, 200));
     loser.send({ ...claim, i: 988 });
     assert.match((await loser.read("error")).message, /Invalid tile/);

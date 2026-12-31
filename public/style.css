@@ -246,20 +246,21 @@ h2 {
     inset 0 -3px #411d5630,
     inset 0 2px #ffffff55;
 }
-.tile:focus-visible,
 .tile:hover {
   background: var(--mine);
-  outline: 2px solid var(--ink);
   z-index: 1;
-  transform: scale(1.16);
+}
+.tile:focus-visible {
+  background: var(--mine);
+  box-shadow: inset 0 0 0 2px var(--ink);
+  z-index: 1;
 }
 .pop {
   animation: pop 0.34s;
 }
 @keyframes pop {
   40% {
-    transform: scale(1.45);
-    box-shadow: 0 0 0 2px var(--ink);
+    box-shadow: inset 0 0 0 2px var(--ink);
   }
 }
 .foot {
@@ -432,8 +433,18 @@ input {
   padding: 10px;
   margin: 20px 0;
 }
+#renameStatus:not(:empty) {
+  margin: -6px 0 16px;
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 550;
+}
 form button {
   background: #ffdb54;
+}
+form button[aria-disabled="true"] {
+  background: #eeeaf7;
+  cursor: wait;
 }
 .expanded .board {
   position: fixed;
@@ -693,7 +704,8 @@ li:is([data-rank="1"], [data-rank="2"], [data-rank="3"]) b {
   box-shadow: 1px 1px #30235855;
 }
 .tile:active {
-  transform: scale(0.82);
+  background: var(--mine);
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 .point {
   position: fixed;

@@ -1,3 +1,5 @@
+import { reconnectState } from "./reconnect-state.js";
+
 const $ = (id) => document.getElementById(id);
 const paths = {
   help: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2 M12 17h.01",
@@ -100,7 +102,8 @@ let socket,
   tiles,
   cells,
   retry = 500,
-  noticeTimer;
+  noticeTimer,
+  hasSyncedBoard = false;
 function notice(text) {
   $("notice").textContent = text;
   $("notice").style.display = "block";
@@ -110,17 +113,26 @@ function notice(text) {
 function paint(i, animate = false) {
   const cell = cells[i],
     owner = players.get(tiles[i]?.owner);
+  const ownership =
+    owner?.id === me
+      ? "owned by you"
+      : owner
+        ? "owned by " + owner.name + ". Press Enter or Space to steal"
+        : "unclaimed. Press Enter or Space to claim";
   cell.classList.toggle("owned", !!owner);
   cell.classList.toggle("mine", owner?.id === me);
-  cell.setAttribute(
-    "aria-label",
-    `Tile ${i + 1}, ${owner?.name ?? "unclaimed"}`,
-  );
+  cell.setAttribute("aria-label", `Tile ${i + 1}, ${ownership}.`);
   if (owner) cell.style.setProperty("--color", owner.color);
   if (animate) cell.classList.add("pop");
 }
 grid.onanimationend = (e) => e.target.classList.remove("pop");
 function init(data) {
+  const previousIndex = Number(
+      grid.querySelector('[tabindex="0"]')?.dataset.index,
+    ),
+    hadTileFocus =
+      grid.contains(document.activeElement) &&
+      document.activeElement.matches(".tile");
   me = data.me;
   width = data.width;
   starters = data.starters;
@@ -130,17 +142,28 @@ function init(data) {
   grid.style.gridTemplateRows = "repeat(" + data.height + ",minmax(0,1fr))";
   grid.style.gridTemplateColumns = "repeat(" + width + ",1fr)";
   document.body.style.setProperty("--mine", players.get(me).color);
+  const { nextIndex, restoreFocus, notice: connectionNotice } = reconnectState({
+    hasSyncedBoard,
+    hadTileFocus,
+    previousIndex,
+    tileCount: tiles.length,
+  });
   cells = Array.from(tiles, (_, i) => {
     const cell = document.createElement("button");
     cell.className = "tile";
     cell.dataset.index = i;
-    cell.tabIndex = i === 0 ? 0 : -1;
+    cell.tabIndex = i === nextIndex ? 0 : -1;
     return cell;
   });
   grid.replaceChildren(...cells);
   cells.forEach((_, i) => paint(i));
+  if (restoreFocus) cells[nextIndex].focus();
   document.body.classList.add("ready");
   $("live").textContent = "Live";
+  notice(connectionNotice);
+  if (modal.open && !$("rename").hidden && renameStatus.textContent)
+    renameStatus.textContent = "Back online. Select Save name to try again.";
+  hasSyncedBoard = true;
   retry = 500;
 }
 function updateStat(id, value) {
@@ -223,7 +246,14 @@ function connect() {
     const data = JSON.parse(event.data);
     if (data.type === "online")
       return ($("online").textContent = data.count + " online");
-    if (data.type === "error") return notice(data.message);
+    if (data.type === "renamed" || data.type === "error") {
+      if (data.renameId === undefined) return notice(data.message);
+      if (data.renameId !== pendingRename) return;
+      setPendingRename(null);
+      if (data.type === "renamed") modal.close();
+      else renameStatus.textContent = "Name not saved. " + data.message;
+      return;
+    }
     if (data.type === "init") init(data);
     else {
       players.set(data.player.id, data.player);
@@ -239,8 +269,13 @@ function connect() {
           const point = document.createElement("div");
           point.className = "point";
           point.textContent = "+1";
-          point.style.left = rect.left + rect.width / 2 + "px";
-          point.style.top = rect.top + "px";
+          const markerX = Math.min(
+            Math.max(rect.left + rect.width / 2, 22),
+            window.innerWidth - 22,
+          );
+          const markerY = Math.max(rect.top + rect.height * 0.25, 42);
+          point.style.left = markerX + "px";
+          point.style.top = markerY + "px";
           document.body.append(point);
           setTimeout(() => point.remove(), 650);
         }
@@ -255,14 +290,19 @@ function connect() {
     document.body.classList.remove("ready");
     $("online").textContent = "Reconnecting…";
     $("live").textContent = "Offline";
+    notice("Connection lost. Reconnecting");
+    if (modal.open && !$("rename").hidden) showOfflineDraft();
     setTimeout(connect, retry);
     retry = Math.min(8000, retry * 2);
   };
 }
+function canSend() {
+  return document.body.classList.contains("ready") && socket.readyState === WebSocket.OPEN;
+}
 function send(data) {
-  if (!document.body.classList.contains("ready") || socket.readyState !== 1)
-    return notice("Waiting for connection");
+  if (!canSend()) return false;
   socket.send(JSON.stringify(data));
+  return true;
 }
 let sound = localStorage.sound !== "off",
   context;
@@ -355,8 +395,16 @@ grid.onclick = (e) => {
   if (!Number.isInteger(i) || (moved && e.detail)) return;
   if (sound && window.AudioContext) context ??= new AudioContext();
   $("tip").style.display = "none";
-  send({ type: "claim", i, version: tiles[i]?.version ?? 0 });
+  if (!send({ type: "claim", i, version: tiles[i]?.version ?? 0 }))
+    notice("Waiting for connection");
 };
+grid.addEventListener("focusin", (e) => {
+  if (!e.target.matches(".tile")) return;
+  const current = grid.querySelector('[tabindex="0"]');
+  if (current === e.target) return;
+  if (current) current.tabIndex = -1;
+  e.target.tabIndex = 0;
+});
 grid.onkeydown = (e) => {
   const step = {
     ArrowLeft: -1,
@@ -389,22 +437,45 @@ $("all").onclick = () => {
   if (me) show("roster");
 };
 $("close").onclick = () => modal.close();
-modal.onclose = () => ($("roster").hidden = true);
+modal.onclose = () => {
+  $("roster").hidden = true;
+  setPendingRename(null);
+};
 modal.onclick = (e) => {
   if (e.target === modal) modal.close();
 };
 const input = $("rename").querySelector("input");
+const renameForm = $("rename");
+const renameStatus = $("renameStatus");
+const saveName = $("rename").querySelector("button");
+let renameSequence = 0;
+let pendingRename = null;
+function setPendingRename(id) {
+  pendingRename = id;
+  input.readOnly = id !== null;
+  saveName.setAttribute("aria-disabled", String(id !== null));
+  renameForm.setAttribute("aria-busy", String(id !== null));
+}
+function showOfflineDraft() {
+  setPendingRename(null);
+  renameStatus.textContent = "Offline. Your draft is here. Try again when connected.";
+}
 $("edit").onclick = () => {
   if (!me) return;
+  if (canSend()) renameStatus.textContent = "";
+  else showOfflineDraft();
   input.value = players.get(me).name;
   show("rename");
   input.select();
 };
 $("rename").onsubmit = (e) => {
   e.preventDefault();
-  if (!input.value.trim()) return;
-  send({ type: "rename", name: input.value });
-  modal.close();
+  if (pendingRename !== null || !input.value.trim()) return;
+  const renameId = ++renameSequence;
+  if (!send({ type: "rename", name: input.value, renameId }))
+    return showOfflineDraft();
+  setPendingRename(renameId);
+  renameStatus.textContent = "Saving name…";
 };
 $("roster").hidden = true;
 scale(1);

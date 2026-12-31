@@ -162,8 +162,9 @@ export class Board extends DurableObject<Env> {
   }
 
   webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer) {
+    let renameId: number | undefined;
     const reject = (message: string) =>
-      ws.send(JSON.stringify({ type: "error", message }));
+      ws.send(JSON.stringify({ type: "error", message, renameId }));
     if (typeof raw !== "string" || raw.length > 256)
       return reject("Invalid message");
     let msg;
@@ -172,6 +173,8 @@ export class Board extends DurableObject<Env> {
     } catch {
       return reject("Invalid JSON");
     }
+    if (msg?.type === "rename" && Number.isSafeInteger(msg.renameId))
+      renameId = msg.renameId;
     const id = ws.deserializeAttachment();
     const { last, ...player } = this.sql
       .exec<Player & { last: number }>(
@@ -191,7 +194,10 @@ export class Board extends DurableObject<Env> {
         now,
         id,
       );
-      return this.broadcast({ type: "profile", player: { ...player, name } });
+      this.broadcast({ type: "profile", player: { ...player, name } });
+      if (renameId !== undefined)
+        ws.send(JSON.stringify({ type: "renamed", renameId }));
+      return;
     }
     const { i, version } = msg ?? {};
     if (
